@@ -414,7 +414,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </div>
 
   <!-- Glassmorphism Login Gate Overlay -->
-  <div id="login-overlay" hidden class="fixed inset-0 z-50 bg-background/85 backdrop-blur-xl flex items-center justify-center p-gutter-lg">
+  <div id="login-overlay" class="fixed inset-0 z-50 bg-background/85 backdrop-blur-xl flex items-center justify-center p-gutter-lg">
     <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full max-w-sm bg-surface-container/75 backdrop-blur-xl border border-outline-variant/50 rounded-xl p-gutter-xl shadow-2xl flex flex-col gap-gutter-lg">
       <div class="flex flex-col items-center text-center gap-gutter-sm">
         <div class="w-12 h-12 rounded-lg bg-primary-container border border-primary/40 flex items-center justify-center shadow-lg shadow-primary-container/30 text-on-primary-container">
@@ -884,8 +884,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const btnLoginSubmit = document.getElementById('btn-login-submit');
 
       try {
-        if (sessionStorage.getItem('ccg_auth') === 'false') {
-          loginOverlay.hidden = false;
+        if (sessionStorage.getItem('ccg_auth') === 'true') {
+          loginOverlay.hidden = true;
         }
       } catch (err) {}
 
