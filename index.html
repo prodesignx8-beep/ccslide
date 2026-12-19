@@ -205,7 +205,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <input id="file-input" type="file" multiple accept="image/jpeg,image/png,image/webp" class="hidden">
 
-          <div class="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-gutter-sm">
+          <div id="file-drop-area" class="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change">
             <!-- Glass Dropzone -->
             <button id="dropzone-btn" type="button" class="w-full border border-dashed border-outline-variant/60 hover:border-primary/60 bg-surface-container/40 hover:bg-surface-container-high/50 backdrop-blur-md rounded p-gutter-md flex items-center justify-center gap-gutter-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change cursor-pointer">
               <span class="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">upload_file</span>
@@ -806,21 +806,91 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         showToast('Urutan slide dirapikan A-Z.');
       });
 
-      document.getElementById('btn-add-files').addEventListener('click', () => document.getElementById('file-input').click());
-      document.getElementById('dropzone-btn').addEventListener('click', () => document.getElementById('file-input').click());
+      function handleFilesAdded(fileList) {
+        const validFiles = Array.from(fileList || []).filter((f) => f.type && f.type.startsWith('image/'));
+        if (!validFiles.length) {
+          showToast('Pilih file gambar (PNG, JPG, WebP, atau SVG).');
+          return;
+        }
+        const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+        validFiles.sort((a, b) => collator.compare(a.name, b.name));
 
-      document.getElementById('file-input').addEventListener('change', (e) => {
-        Array.from(e.target.files || []).forEach((file, idx) => {
+        let loaded = 0;
+        validFiles.forEach((file, idx) => {
           const url = URL.createObjectURL(file);
           const img = new Image();
           img.onload = () => {
-            state.slides.push({ id: 'u-' + Date.now() + '-' + idx, name: file.name, img });
-            renderSlideList();
-            renderCanvas();
+            state.slides.push({ id: 'u-' + Date.now() + '-' + idx, name: file.name, url, img });
+            loaded += 1;
+            if (loaded === validFiles.length) {
+              renderSlideList();
+              renderCanvas();
+              showToast(`${validFiles.length} gambar ditambahkan.`);
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            loaded += 1;
           };
           img.src = url;
         });
+      }
+
+      const fileDropArea = document.getElementById('file-drop-area');
+      const dropzoneBtn = document.getElementById('dropzone-btn');
+      const fileInput = document.getElementById('file-input');
+
+      document.getElementById('btn-add-files').addEventListener('click', () => fileInput.click());
+      dropzoneBtn.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files?.length) {
+          handleFilesAdded(e.target.files);
+          e.target.value = '';
+        }
       });
+
+      function setDropHighlight(active) {
+        if (active) {
+          dropzoneBtn.classList.add('border-primary', 'bg-primary-container/25', 'text-on-surface');
+          dropzoneBtn.classList.remove('border-outline-variant/60', 'bg-surface-container/40', 'text-on-surface-variant');
+        } else {
+          dropzoneBtn.classList.remove('border-primary', 'bg-primary-container/25', 'text-on-surface');
+          dropzoneBtn.classList.add('border-outline-variant/60', 'bg-surface-container/40', 'text-on-surface-variant');
+        }
+      }
+
+      [fileDropArea, dropzoneBtn].forEach((zone) => {
+        zone.addEventListener('dragenter', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setDropHighlight(true);
+        });
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          setDropHighlight(true);
+        });
+        zone.addEventListener('dragleave', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!fileDropArea.contains(e.relatedTarget)) {
+            setDropHighlight(false);
+          }
+        });
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setDropHighlight(false);
+          if (e.dataTransfer?.files?.length) {
+            handleFilesAdded(e.dataTransfer.files);
+          }
+        });
+      });
+
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => e.preventDefault());
 
       document.getElementById('btn-install-app').addEventListener('click', () => {
         document.getElementById('install-modal').hidden = false;
